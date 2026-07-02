@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>A4 Digital Flipbook</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #333f48; /* Matches the exact dark slate/charcoal color in your screenshots */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, sans-serif;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        /* 67% SCALE BENCHMARK FIX: Optimized height to match your preferred scale at default zoom */
+        .flipbook-viewport {
+            width: 90%;          
+            height: 58vh;       /* Reduced from 72vh to shrink the book and perfectly restore top/bottom margins */
+            max-width: 1200px;     
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-sizing: border-box;
+            margin-top: -40px;  /* Subtle upward shift to balance the fixed footer below */
+        }
+
+        #flipbook-canvas {
+            margin: 0 auto;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.45);
+        }
+
+        .page {
+            background-color: #ffffff;
+            overflow: hidden;
+            width: 100%;
+            height: 100%;
+        }
+
+        .page img {
+            width: 100%;
+            height: 100%;
+            object-fit: fill; 
+            display: block;
+            pointer-events: none;
+        }
+
+        /* FIXED INTERFACE: Locks the controls securely at the absolute bottom edge of the screen */
+        .controls-footer {
+            position: fixed;
+            bottom: 30px;       /* Stays exactly 30px above the bottom of the browser window */
+            left: 50%;
+            transform: translateX(-50%); /* Keeps buttons perfectly centered horizontally */
+            display: flex;
+            gap: 15px;
+            z-index: 999;       /* Ensures buttons float safely above page shadow layers */
+        }
+
+        /* Proportional Navigation Buttons */
+        .nav-btn {
+            background-color: #242f36; 
+            color: #ffffff;
+            border: none;
+            padding: 12px 24px;       
+            font-size: 1.05rem;       
+            font-weight: 500;
+            cursor: pointer;
+            border-radius: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        .nav-btn:hover {
+            background-color: #4a5d6a;
+            transform: translateY(-1px);
+        }
+
+        .nav-btn:active {
+            transform: translateY(1px);
+        }
+    </style>
+</head>
+<body>
+
+<!-- Flipbook Workspace -->
+<div class="flipbook-viewport">
+    <div id="flipbook-canvas"></div>
+</div>
+
+<!-- Interface Locked to Window Bottom -->
+<div class="controls-footer">
+    <button class="nav-btn" id="prev-btn">← Previous Page</button>
+    <button class="nav-btn" id="next-btn">Next Page →</button>
+</div>
+
+<!-- PageFlip Engine CDN -->
+<script src="https://cdn.jsdelivr.net/npm/page-flip/dist/js/page-flip.browser.min.js"></script>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const canvas = document.getElementById("flipbook-canvas");
+        const totalPages = 20; 
+
+        // 1. Rebuild element generation loop
+        for (let i = 1; i <= totalPages; i++) {
+            const pageDiv = document.createElement("div");
+            pageDiv.className = "page";
+            
+            if (i === 1 || i === totalPages) {
+                pageDiv.setAttribute("data-density", "hard");
+            }
+
+            const img = document.createElement("img");
+            img.src = `images/${i}.png`; 
+            img.alt = `Page ${i}`;
+
+            pageDiv.appendChild(img);
+            canvas.appendChild(pageDiv);
+        }
+
+        // 2. Initialize engine configurations
+        const pageFlip = new St.PageFlip(canvas, {
+            width: 595,           
+            height: 842,          
+            size: "stretch",      
+            minWidth: 297,        
+            maxWidth: 1400,       
+            minHeight: 421,
+            maxHeight: 1684,
+            drawShadow: true,     
+            showCover: true,      /* Keeps cover page centered alone initially */
+            usePortrait: false,   /* CRUCIAL: Disables single-page mobile layout on desktop so it always opens into 2 pages */
+            flippingTime: 700     
+        });
+
+        pageFlip.loadFromHTML(document.querySelectorAll(".page"));
+
+        // 3. Navigation interaction hooks
+        document.getElementById("prev-btn").addEventListener("click", () => {
+            pageFlip.flipPrev();
+        });
+
+        document.getElementById("next-btn").addEventListener("click", () => {
+            pageFlip.flipNext();
+        });
+    });
+</script>
+
+</body>
+</html>
